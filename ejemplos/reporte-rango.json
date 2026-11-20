@@ -1,0 +1,71 @@
+{
+  "idTipo": 1,
+  "parametrosFiltro": {
+    "fechaDesde": "2026-11-11",
+    "fechaHasta": "2026-11-12"
+  },
+  "eventos": [
+    {
+      "id": 1,
+      "nombre": "Conferencia de programación web",
+      "fecha": "2026-11-11",
+      "estatus": 1
+    },
+    {
+      "id": 2,
+      "nombre": "Taller de microservicios",
+      "fecha": "2026-11-12",
+      "estatus": 1
+    }
+  ],
+  "inscripciones": [
+    {
+      "id": 1,
+      "idEvento": 1,
+      "idUsuario": 1,
+      "estatus": 1
+    },
+    {
+      "id": 2,
+      "idEvento": 1,
+      "idUsuario": 2,
+      "estatus": 1
+    },
+    {
+      "id": 3,
+      "idEvento": 1,
+      "idUsuario": 3,
+      "estatus": 1
+    },
+    {
+      "id": 4,
+      "idEvento": 2,
+      "idUsuario": 1,
+      "estatus": 1
+    },
+    {
+      "id": 5,
+      "idEvento": 2,
+      "idUsuario": 4,
+      "estatus": 1
+    }
+  ],
+  "asistencias": [
+    {
+      "idInscripcion": 1,
+      "asistio": true
+    },
+    {
+      "idInscripcion": 2,
+      "asistio": false
+    },
+    {
+      "idInscripcion": 4,
+      "asistio": true
+    },
+    {
+      "idInscripcion": 5,
+      "asistio": true
+    }
+  ]
+}

@@ -1,0 +1,904 @@
+{
+  "info": {
+    "name": "EventoITCH — Reportes con PDF y gráficas",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Ejecutar en orden. Datos ficticios identificados para probar cálculos; sin integración automática con otros microservicios."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8087"
+    },
+    {
+      "key": "idTipo",
+      "value": ""
+    },
+    {
+      "key": "idReporte",
+      "value": ""
+    },
+    {
+      "key": "idReporteFiltrado",
+      "value": ""
+    },
+    {
+      "key": "idTipoTemporal",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Crear tipo de reporte",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/tipos-reporte",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Participación {{marcaPrueba}}\",\n  \"descripcion\": \"DATOS DE PRUEBA: métricas de eventos\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"marcaPrueba\",Date.now().toString());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"idTipo\",pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Consultar tipos",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/tipos-reporte"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Rechazar nombre duplicado",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/tipos-reporte",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Participación {{marcaPrueba}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Actualizar tipo",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/tipos-reporte/{{idTipo}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Participación {{marcaPrueba}}\",\n  \"descripcion\": \"Inscritos, asistentes y ausencias confirmadas\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Generar reporte global (datos de prueba)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/reportes/generar",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"idTipo\": {{idTipo}},\n  \"parametrosFiltro\": {},\n  \"eventos\": [\n    {\n      \"id\": 1,\n      \"nombre\": \"Conferencia de programación web\",\n      \"fecha\": \"2026-11-11\",\n      \"estatus\": 1\n    },\n    {\n      \"id\": 2,\n      \"nombre\": \"Taller de microservicios\",\n      \"fecha\": \"2026-11-12\",\n      \"estatus\": 1\n    }\n  ],\n  \"inscripciones\": [\n    {\n      \"id\": 1,\n      \"idEvento\": 1,\n      \"idUsuario\": 1,\n      \"estatus\": 1\n    },\n    {\n      \"id\": 2,\n      \"idEvento\": 1,\n      \"idUsuario\": 2,\n      \"estatus\": 1\n    },\n    {\n      \"id\": 3,\n      \"idEvento\": 1,\n      \"idUsuario\": 3,\n      \"estatus\": 1\n    },\n    {\n      \"id\": 4,\n      \"idEvento\": 2,\n      \"idUsuario\": 1,\n      \"estatus\": 1\n    },\n    {\n      \"id\": 5,\n      \"idEvento\": 2,\n      \"idUsuario\": 4,\n      \"estatus\": 1\n    }\n  ],\n  \"asistencias\": [\n    {\n      \"idInscripcion\": 1,\n      \"asistio\": true\n    },\n    {\n      \"idInscripcion\": 2,\n      \"asistio\": false\n    },\n    {\n      \"idInscripcion\": 4,\n      \"asistio\": true\n    },\n    {\n      \"idInscripcion\": 5,\n      \"asistio\": true\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const r=pm.response.json(); pm.collectionVariables.set(\"idReporte\",r.id);",
+              "pm.test(\"Cálculo global correcto\",()=>{pm.expect(r.datosResumen.totalEventos).eql(2);pm.expect(r.datosResumen.totalInscripciones).eql(5);pm.expect(r.datosResumen.totalAsistencias).eql(3);pm.expect(r.datosResumen.porcentajeAsistencia).eql(60);pm.expect(r.datosResumen.sinRegistroAsistencia).eql(1);});",
+              "pm.collectionVariables.set(\"fechaGeneracion\",r.fechaGeneracion.substring(0,10));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Consultar por ID",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/reportes/{{idReporte}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Buscar por tipo y fecha de generación",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/reportes?idTipo={{idTipo}}&fechaDesde={{fechaGeneracion}}&fechaHasta={{fechaGeneracion}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Bloquear baja de tipo asociado",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{baseUrl}}/api/tipos-reporte/{{idTipo}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Generar por evento 1",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/reportes/generar",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"idTipo\": {{idTipo}},\n  \"parametrosFiltro\": {\"idEvento\":1},\n  \"eventos\": [\n    {\n      \"id\": 1,\n      \"nombre\": \"Conferencia de programación web\",\n      \"fecha\": \"2026-11-11\",\n      \"estatus\": 1\n    },\n    {\n      \"id\": 2,\n      \"nombre\": \"Taller de microservicios\",\n      \"fecha\": \"2026-11-12\",\n      \"estatus\": 1\n    }\n  ],\n  \"inscripciones\": [\n    {\n      \"id\": 1,\n      \"idEvento\": 1,\n      \"idUsuario\": 1,\n      \"estatus\": 1\n    },\n    {\n      \"id\": 2,\n      \"idEvento\": 1,\n      \"idUsuario\": 2,\n      \"estatus\": 1\n    },\n    {\n      \"id\": 3,\n      \"idEvento\": 1,\n      \"idUsuario\": 3,\n      \"estatus\": 1\n    },\n    {\n      \"id\": 4,\n      \"idEvento\": 2,\n      \"idUsuario\": 1,\n      \"estatus\": 1\n    },\n    {\n      \"id\": 5,\n      \"idEvento\": 2,\n      \"idUsuario\": 4,\n      \"estatus\": 1\n    }\n  ],\n  \"asistencias\": [\n    {\n      \"idInscripcion\": 1,\n      \"asistio\": true\n    },\n    {\n      \"idInscripcion\": 2,\n      \"asistio\": false\n    },\n    {\n      \"idInscripcion\": 4,\n      \"asistio\": true\n    },\n    {\n      \"idInscripcion\": 5,\n      \"asistio\": true\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"idReporteFiltrado\",pm.response.json().id);",
+              "pm.test(\"Filtro y cálculo correctos\",()=>{const d=pm.response.json().datosResumen;pm.expect(d.totalEventos).eql(1);pm.expect(d.totalInscripciones).eql(3);pm.expect(d.porcentajeAsistencia).eql(33.33);});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 Validar campos obligatorios",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/reportes/generar",
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 Validar tipo inexistente",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/reportes/generar",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"idTipo\": 9223372036854775807,\n  \"parametrosFiltro\": {},\n  \"eventos\": [\n    {\n      \"id\": 1,\n      \"nombre\": \"Conferencia de programación web\",\n      \"fecha\": \"2026-11-11\",\n      \"estatus\": 1\n    },\n    {\n      \"id\": 2,\n      \"nombre\": \"Taller de microservicios\",\n      \"fecha\": \"2026-11-12\",\n      \"estatus\": 1\n    }\n  ],\n  \"inscripciones\": [\n    {\n      \"id\": 1,\n      \"idEvento\": 1,\n      \"idUsuario\": 1,\n      \"estatus\": 1\n    },\n    {\n      \"id\": 2,\n      \"idEvento\": 1,\n      \"idUsuario\": 2,\n      \"estatus\": 1\n    },\n    {\n      \"id\": 3,\n      \"idEvento\": 1,\n      \"idUsuario\": 3,\n      \"estatus\": 1\n    },\n    {\n      \"id\": 4,\n      \"idEvento\": 2,\n      \"idUsuario\": 1,\n      \"estatus\": 1\n    },\n    {\n      \"id\": 5,\n      \"idEvento\": 2,\n      \"idUsuario\": 4,\n      \"estatus\": 1\n    }\n  ],\n  \"asistencias\": [\n    {\n      \"idInscripcion\": 1,\n      \"asistio\": true\n    },\n    {\n      \"idInscripcion\": 2,\n      \"asistio\": false\n    },\n    {\n      \"idInscripcion\": 4,\n      \"asistio\": true\n    },\n    {\n      \"idInscripcion\": 5,\n      \"asistio\": true\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 Validar rango de fechas",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/reportes?fechaDesde=2026-12-31&fechaHasta=2026-01-01"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 Validar estatus",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/reportes?estatus=9"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 Validar duplicación de asistencia",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/reportes/generar",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"idTipo\": {{idTipo}},\n  \"parametrosFiltro\": {},\n  \"eventos\": [\n    {\n      \"id\": 1,\n      \"nombre\": \"Conferencia de programación web\",\n      \"fecha\": \"2026-11-11\",\n      \"estatus\": 1\n    },\n    {\n      \"id\": 2,\n      \"nombre\": \"Taller de microservicios\",\n      \"fecha\": \"2026-11-12\",\n      \"estatus\": 1\n    }\n  ],\n  \"inscripciones\": [\n    {\n      \"id\": 1,\n      \"idEvento\": 1,\n      \"idUsuario\": 1,\n      \"estatus\": 1\n    },\n    {\n      \"id\": 2,\n      \"idEvento\": 1,\n      \"idUsuario\": 2,\n      \"estatus\": 1\n    },\n    {\n      \"id\": 3,\n      \"idEvento\": 1,\n      \"idUsuario\": 3,\n      \"estatus\": 1\n    },\n    {\n      \"id\": 4,\n      \"idEvento\": 2,\n      \"idUsuario\": 1,\n      \"estatus\": 1\n    },\n    {\n      \"id\": 5,\n      \"idEvento\": 2,\n      \"idUsuario\": 4,\n      \"estatus\": 1\n    }\n  ],\n  \"asistencias\": [{\"idInscripcion\":1,\"asistio\":true},\n    {\n      \"idInscripcion\": 1,\n      \"asistio\": true\n    },\n    {\n      \"idInscripcion\": 2,\n      \"asistio\": false\n    },\n    {\n      \"idInscripcion\": 4,\n      \"asistio\": true\n    },\n    {\n      \"idInscripcion\": 5,\n      \"asistio\": true\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 Eliminar reporte global",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{baseUrl}}/api/reportes/{{idReporte}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 Consultar reportes inactivos",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/reportes?estatus=0"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 Consultar eliminado por ID (404)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/reportes/{{idReporte}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18 Reactivar reporte global",
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "url": "{{baseUrl}}/api/reportes/{{idReporte}}/reactivar"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19 Rechazar reactivación repetida",
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "url": "{{baseUrl}}/api/reportes/{{idReporte}}/reactivar"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "20 Crear tipo temporal",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/tipos-reporte",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Temporal {{marcaPrueba}}\",\n  \"descripcion\": \"Prueba de baja y reactivación\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"idTipoTemporal\",pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "21 Eliminar tipo temporal",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{baseUrl}}/api/tipos-reporte/{{idTipoTemporal}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "22 Consultar tipos inactivos",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/tipos-reporte?estatus=0"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "23 Reactivar tipo con POST",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/tipos-reporte",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Temporal {{marcaPrueba}}\",\n  \"descripcion\": \"Reactivado\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Conserva ID\",()=>pm.expect(pm.response.json().id.toString()).eql(pm.collectionVariables.get(\"idTipoTemporal\").toString()));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "24 Generar por rango de FECHAS DEL EVENTO",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/reportes/generar",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"idTipo\": {{idTipo}},\n  \"parametrosFiltro\": {\n    \"fechaDesde\": \"2026-11-11\",\n    \"fechaHasta\": \"2026-11-12\"\n  },\n  \"eventos\": [\n    {\n      \"id\": 1,\n      \"nombre\": \"Conferencia de programación web\",\n      \"fecha\": \"2026-11-11\",\n      \"estatus\": 1\n    },\n    {\n      \"id\": 2,\n      \"nombre\": \"Taller de microservicios\",\n      \"fecha\": \"2026-11-12\",\n      \"estatus\": 1\n    }\n  ],\n  \"inscripciones\": [\n    {\n      \"id\": 1,\n      \"idEvento\": 1,\n      \"idUsuario\": 1,\n      \"estatus\": 1\n    },\n    {\n      \"id\": 2,\n      \"idEvento\": 1,\n      \"idUsuario\": 2,\n      \"estatus\": 1\n    },\n    {\n      \"id\": 3,\n      \"idEvento\": 1,\n      \"idUsuario\": 3,\n      \"estatus\": 1\n    },\n    {\n      \"id\": 4,\n      \"idEvento\": 2,\n      \"idUsuario\": 1,\n      \"estatus\": 1\n    },\n    {\n      \"id\": 5,\n      \"idEvento\": 2,\n      \"idUsuario\": 4,\n      \"estatus\": 1\n    }\n  ],\n  \"asistencias\": [\n    {\n      \"idInscripcion\": 1,\n      \"asistio\": true\n    },\n    {\n      \"idInscripcion\": 2,\n      \"asistio\": false\n    },\n    {\n      \"idInscripcion\": 4,\n      \"asistio\": true\n    },\n    {\n      \"idInscripcion\": 5,\n      \"asistio\": true\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"idReportePdf\",pm.response.json().id);",
+              "pm.test(\"Rango: 2 eventos y 5 inscritos\",()=>{let d=pm.response.json().datosResumen;pm.expect(d.totalEventos).eql(2);pm.expect(d.totalInscripciones).eql(5);});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "25 Ver PDF con información y gráficas",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/reportes/{{idReportePdf}}/pdf"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+              "pm.test(\"PDF\",()=>pm.expect(pm.response.headers.get(\"Content-Type\")).include(\"application/pdf\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "26 Descargar PDF (usar Send and Download)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/reportes/{{idReportePdf}}/pdf?descargar=true"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+              "pm.test(\"PDF\",()=>pm.expect(pm.response.headers.get(\"Content-Type\")).include(\"application/pdf\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "27 Ver gráfica de distribución PNG",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/reportes/{{idReportePdf}}/grafica"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+              "pm.test(\"Imagen PNG\",()=>pm.expect(pm.response.headers.get(\"Content-Type\")).include(\"image/png\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "28 Ver gráfica por eventos PNG",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/reportes/{{idReportePdf}}/grafica-eventos?pagina=1"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+              "pm.test(\"Imagen PNG\",()=>pm.expect(pm.response.headers.get(\"Content-Type\")).include(\"image/png\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "29 Generar solo ASISTENCIAS del evento 1",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/reportes/generar",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"idTipo\": {{idTipo}},\n  \"parametrosFiltro\": {\n    \"fechaDesde\": \"2026-11-11\",\n    \"fechaHasta\": \"2026-11-12\",\n    \"idEvento\": 1,\n    \"asistio\": true\n  },\n  \"eventos\": [\n    {\n      \"id\": 1,\n      \"nombre\": \"Conferencia de programación web\",\n      \"fecha\": \"2026-11-11\",\n      \"estatus\": 1\n    },\n    {\n      \"id\": 2,\n      \"nombre\": \"Taller de microservicios\",\n      \"fecha\": \"2026-11-12\",\n      \"estatus\": 1\n    }\n  ],\n  \"inscripciones\": [\n    {\n      \"id\": 1,\n      \"idEvento\": 1,\n      \"idUsuario\": 1,\n      \"estatus\": 1\n    },\n    {\n      \"id\": 2,\n      \"idEvento\": 1,\n      \"idUsuario\": 2,\n      \"estatus\": 1\n    },\n    {\n      \"id\": 3,\n      \"idEvento\": 1,\n      \"idUsuario\": 3,\n      \"estatus\": 1\n    },\n    {\n      \"id\": 4,\n      \"idEvento\": 2,\n      \"idUsuario\": 1,\n      \"estatus\": 1\n    },\n    {\n      \"id\": 5,\n      \"idEvento\": 2,\n      \"idUsuario\": 4,\n      \"estatus\": 1\n    }\n  ],\n  \"asistencias\": [\n    {\n      \"idInscripcion\": 1,\n      \"asistio\": true\n    },\n    {\n      \"idInscripcion\": 2,\n      \"asistio\": false\n    },\n    {\n      \"idInscripcion\": 4,\n      \"asistio\": true\n    },\n    {\n      \"idInscripcion\": 5,\n      \"asistio\": true\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"idReporteAsistencias\",pm.response.json().id);",
+              "pm.test(\"Solo asistentes\",()=>{let d=pm.response.json().datosResumen;pm.expect(d.totalResultados).eql(1);pm.expect(d.detalleParticipantes[0].asistio).eql(true);});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "30 Descargar PDF de asistencias",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/reportes/{{idReporteAsistencias}}/pdf?descargar=true"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+              "pm.test(\"PDF\",()=>pm.expect(pm.response.headers.get(\"Content-Type\")).include(\"application/pdf\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "31 Generar solo FALTAS del evento 1",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/reportes/generar",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"idTipo\": {{idTipo}},\n  \"parametrosFiltro\": {\n    \"fechaDesde\": \"2026-11-11\",\n    \"fechaHasta\": \"2026-11-12\",\n    \"idEvento\": 1,\n    \"asistio\": false\n  },\n  \"eventos\": [\n    {\n      \"id\": 1,\n      \"nombre\": \"Conferencia de programación web\",\n      \"fecha\": \"2026-11-11\",\n      \"estatus\": 1\n    },\n    {\n      \"id\": 2,\n      \"nombre\": \"Taller de microservicios\",\n      \"fecha\": \"2026-11-12\",\n      \"estatus\": 1\n    }\n  ],\n  \"inscripciones\": [\n    {\n      \"id\": 1,\n      \"idEvento\": 1,\n      \"idUsuario\": 1,\n      \"estatus\": 1\n    },\n    {\n      \"id\": 2,\n      \"idEvento\": 1,\n      \"idUsuario\": 2,\n      \"estatus\": 1\n    },\n    {\n      \"id\": 3,\n      \"idEvento\": 1,\n      \"idUsuario\": 3,\n      \"estatus\": 1\n    },\n    {\n      \"id\": 4,\n      \"idEvento\": 2,\n      \"idUsuario\": 1,\n      \"estatus\": 1\n    },\n    {\n      \"id\": 5,\n      \"idEvento\": 2,\n      \"idUsuario\": 4,\n      \"estatus\": 1\n    }\n  ],\n  \"asistencias\": [\n    {\n      \"idInscripcion\": 1,\n      \"asistio\": true\n    },\n    {\n      \"idInscripcion\": 2,\n      \"asistio\": false\n    },\n    {\n      \"idInscripcion\": 4,\n      \"asistio\": true\n    },\n    {\n      \"idInscripcion\": 5,\n      \"asistio\": true\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"idReporteFaltas\",pm.response.json().id);",
+              "pm.test(\"Solo faltas, sin incluir pendientes\",()=>{let d=pm.response.json().datosResumen;pm.expect(d.totalResultados).eql(1);pm.expect(d.detalleParticipantes[0].asistio).eql(false);pm.expect(d.sinRegistroAsistencia).eql(1);});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "32 Ver PDF de faltas",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/reportes/{{idReporteFaltas}}/pdf"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+              "pm.test(\"PDF\",()=>pm.expect(pm.response.headers.get(\"Content-Type\")).include(\"application/pdf\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "33 Generar PDF directamente",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/reportes/generar/pdf?descargar=true",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"idTipo\": {{idTipo}},\n  \"parametrosFiltro\": {\n    \"fechaDesde\": \"2026-11-11\",\n    \"fechaHasta\": \"2026-11-12\"\n  },\n  \"eventos\": [\n    {\n      \"id\": 1,\n      \"nombre\": \"Conferencia de programación web\",\n      \"fecha\": \"2026-11-11\",\n      \"estatus\": 1\n    },\n    {\n      \"id\": 2,\n      \"nombre\": \"Taller de microservicios\",\n      \"fecha\": \"2026-11-12\",\n      \"estatus\": 1\n    }\n  ],\n  \"inscripciones\": [\n    {\n      \"id\": 1,\n      \"idEvento\": 1,\n      \"idUsuario\": 1,\n      \"estatus\": 1\n    },\n    {\n      \"id\": 2,\n      \"idEvento\": 1,\n      \"idUsuario\": 2,\n      \"estatus\": 1\n    },\n    {\n      \"id\": 3,\n      \"idEvento\": 1,\n      \"idUsuario\": 3,\n      \"estatus\": 1\n    },\n    {\n      \"id\": 4,\n      \"idEvento\": 2,\n      \"idUsuario\": 1,\n      \"estatus\": 1\n    },\n    {\n      \"id\": 5,\n      \"idEvento\": 2,\n      \"idUsuario\": 4,\n      \"estatus\": 1\n    }\n  ],\n  \"asistencias\": [\n    {\n      \"idInscripcion\": 1,\n      \"asistio\": true\n    },\n    {\n      \"idInscripcion\": 2,\n      \"asistio\": false\n    },\n    {\n      \"idInscripcion\": 4,\n      \"asistio\": true\n    },\n    {\n      \"idInscripcion\": 5,\n      \"asistio\": true\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+              "pm.test(\"PDF\",()=>pm.expect(pm.response.headers.get(\"Content-Type\")).include(\"application/pdf\"));",
+              "pm.collectionVariables.set(\"idReportePdfDirecto\",pm.response.headers.get(\"X-Reporte-Id\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "34 Validar página de gráfica",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/reportes/{{idReportePdf}}/grafica-eventos?pagina=0"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\",()=>pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
