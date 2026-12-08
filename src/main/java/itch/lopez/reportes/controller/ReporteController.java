@@ -13,11 +13,22 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.format.annotation.DateTimeFormat;
 import itch.lopez.reportes.dto.*;
 import itch.lopez.reportes.service.ReporteService;
+import itch.lopez.reportes.service.ReporteAutomaticoService;
 import itch.lopez.reportes.service.ReporteDocumentoService;
 @RestController @RequestMapping("/api/reportes") @AllArgsConstructor
 public class ReporteController {
     private ReporteService reporteService;
     private ReporteDocumentoService reporteDocumentoService;
+    private final ReporteAutomaticoService reporteAutomaticoService;
+
+    @PostMapping("/evento/{idEvento}/pdf")
+    public ResponseEntity<byte[]> generarReportePorEvento(@PathVariable("idEvento") long idEvento,
+        @RequestHeader(value=HttpHeaders.AUTHORIZATION,required=false) String autorizacion,
+        @RequestParam(value="idTipo",defaultValue="${reportes.eventos.id-tipo}") long idTipo,
+        @RequestParam(value="descargar",defaultValue="true") boolean descargar) {
+        return pdf(reporteAutomaticoService.generar(idEvento,idTipo,autorizacion),descargar,201);
+    }
+
     @GetMapping("/{id}/pdf")
     public ResponseEntity<byte[]> getReportePdf(@PathVariable("id") Long id,
         @RequestParam(value="descargar",defaultValue="false") boolean descargar) {

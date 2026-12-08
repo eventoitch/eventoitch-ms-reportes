@@ -34,6 +34,11 @@ public class ReporteServiceImpl implements ReporteService {
     }
     @Override
     public ReporteDto generarReporte(GenerarReporteRequestDto r) {
+        return generarReporte(r, "Datos proporcionados en la solicitud; sin consulta automática a otros microservicios");
+    }
+
+    @Override
+    public ReporteDto generarReporte(GenerarReporteRequestDto r, String origenDatos) {
         TipoReporte tipo=tipoReporteRepository.findByIdAndEstatus(r.getIdTipo(),1).orElseThrow(()->
             new ResponseStatusException(NOT_FOUND,"Tipo de reporte no encontrado o inactivo"));
         FiltrosReporteDto f=r.getParametrosFiltro(); rango(f.getFechaDesde(),f.getFechaHasta());
@@ -58,11 +63,25 @@ public class ReporteServiceImpl implements ReporteService {
         }
         if(f.getIdEvento()!=null && !eventos.containsKey(f.getIdEvento()))
             throw new ResponseStatusException(NOT_FOUND,"El evento solicitado no está incluido en los datos recibidos");
+        boolean participacionConsultada = r.getParticipacionConsultada() != null
+            ? r.getParticipacionConsultada() : !inscripciones.isEmpty() || !asistencias.isEmpty();
+        if (!participacionConsultada && (!inscripciones.isEmpty() || !asistencias.isEmpty()))
+            error("Los datos de participación enviados contradicen participacionConsultada=false");
+        if (!participacionConsultada && f.getAsistio()!=null)
+            error("Para filtrar por asistencia primero debes consultar la participación");
         List<Map<String,Object>> detalle=new ArrayList<>();
         Set<Long> usuarios=new HashSet<>(),usuariosAsistentes=new HashSet<>();
         List<Map<String,Object>> participantesDetalle=new ArrayList<>();
         long inscritos=0,asistieron=0,ausentes=0,sinRegistro=0;
         for(var e:eventos.values()) {
+            if (e.getAgendas()!=null) for (var agenda:e.getAgendas()) {
+                if (agenda.getEventoId()!=null && !e.getId().equals(agenda.getEventoId()))
+                    error("La agenda pertenece a otro evento");
+                if (agenda.getFechaFin().isBefore(agenda.getFechaInicio()))
+                    error("La fecha final de la agenda no puede ser anterior a la inicial");
+            }
+            if (e.getFechaFin()!=null && e.getFechaFin().isBefore(e.getFecha()))
+                error("La fecha final del evento no puede ser anterior a la fecha inicial");
             if(e.getEstatus()!=1 || (f.getIdEvento()!=null && !f.getIdEvento().equals(e.getId()))
                 || (f.getFechaDesde()!=null && e.getFecha().isBefore(f.getFechaDesde()))
                 || (f.getFechaHasta()!=null && e.getFecha().isAfter(f.getFechaHasta()))) continue;
@@ -86,19 +105,45 @@ public class ReporteServiceImpl implements ReporteService {
             inscritos+=n;asistieron+=a;ausentes+=no;sinRegistro+=pendiente;
             Map<String,Object> d=new LinkedHashMap<>();
             d.put("idEvento",e.getId());d.put("nombreEvento",e.getNombre().trim());d.put("fechaEvento",e.getFecha().toString());
-            d.put("inscripcionesActivas",n);d.put("asistenciasConfirmadas",a);d.put("ausenciasConfirmadas",no);
-            d.put("sinRegistroAsistencia",pendiente);d.put("porcentajeAsistencia",porcentaje(a,n));detalle.add(d);
+            d.put("lugar",e.getLugar()); d.put("estado",e.getEstado()); d.put("cupoMaximo",e.getCupoMaximo());
+            d.put("fechaFin",e.getFechaFin()==null?null:e.getFechaFin().toString());
+            d.put("horaInicio",e.getHoraInicio()==null?null:e.getHoraInicio().toString());
+            d.put("horaFin",e.getHoraFin()==null?null:e.getHoraFin().toString());
+            d.put("descripcion",e.getDescripcion()); d.put("categoriaId",e.getCategoriaId());
+            d.put("organizadorId",e.getOrganizadorId()); d.put("esAlAireLibre",e.getEsAlAireLibre());
+            d.put("estatus",e.getEstatus());
+            List<Map<String,Object>> agendas=new ArrayList<>();
+            if (e.getAgendas()!=null) for (var aDto:e.getAgendas()) {
+                Map<String,Object> agenda=new LinkedHashMap<>();
+                agenda.put("idAgenda",aDto.getIdAgenda()); agenda.put("eventoId",aDto.getEventoId());
+                agenda.put("tituloEvento",aDto.getTituloEvento()); agenda.put("espacioId",aDto.getEspacioId());
+                agenda.put("nombreEspacio",aDto.getNombreEspacio()); agenda.put("estadoDisponibilidad",aDto.getEstadoDisponibilidad());
+                agenda.put("fechaInicio",aDto.getFechaInicio().toString()); agenda.put("fechaFin",aDto.getFechaFin().toString());
+                agenda.put("horaInicio",aDto.getHoraInicio()==null?null:aDto.getHoraInicio().toString());
+                agenda.put("horaFin",aDto.getHoraFin()==null?null:aDto.getHoraFin().toString());
+                agendas.add(agenda);
+            }
+            d.put("agendas",agendas);
+            if (participacionConsultada) {
+                d.put("inscripcionesActivas",n);d.put("asistenciasConfirmadas",a);d.put("ausenciasConfirmadas",no);
+                d.put("sinRegistroAsistencia",pendiente);d.put("porcentajeAsistencia",porcentaje(a,n));
+            }
+            detalle.add(d);
         }
         Map<String,Object> resumen=new LinkedHashMap<>();
-        resumen.put("origenDatos","Datos proporcionados en la solicitud; sin consulta automática a otros microservicios");
-        resumen.put("totalEventos",detalle.size());resumen.put("totalInscripciones",inscritos);
-        resumen.put("usuariosUnicosInscritos",usuarios.size());resumen.put("totalAsistencias",asistieron);
-        resumen.put("usuariosUnicosAsistentes",usuariosAsistentes.size());resumen.put("ausenciasConfirmadas",ausentes);
-        resumen.put("sinRegistroAsistencia",sinRegistro);resumen.put("porcentajeAsistencia",porcentaje(asistieron,inscritos));
+        resumen.put("origenDatos",origenDatos);
+        resumen.put("participacionConsultada",participacionConsultada);
+        resumen.put("totalEventos",detalle.size());
+        if (participacionConsultada) {
+            resumen.put("totalInscripciones",inscritos);
+            resumen.put("usuariosUnicosInscritos",usuarios.size());resumen.put("totalAsistencias",asistieron);
+            resumen.put("usuariosUnicosAsistentes",usuariosAsistentes.size());resumen.put("ausenciasConfirmadas",ausentes);
+            resumen.put("sinRegistroAsistencia",sinRegistro);resumen.put("porcentajeAsistencia",porcentaje(asistieron,inscritos));
+            resumen.put("totalResultados",participantesDetalle.size());
+            resumen.put("detalleParticipantes",participantesDetalle);
+            resumen.put("criterioDetalle",f.getAsistio()==null?"Todos los inscritos":(f.getAsistio()?"Solo asistencias confirmadas":"Solo faltas confirmadas"));
+        }
         resumen.put("porEvento",detalle);
-        resumen.put("totalResultados",participantesDetalle.size());
-        resumen.put("detalleParticipantes",participantesDetalle);
-        resumen.put("criterioDetalle",f.getAsistio()==null?"Todos los inscritos":(f.getAsistio()?"Solo asistencias confirmadas":"Solo faltas confirmadas"));
         Map<String,Object> filtros=new LinkedHashMap<>();filtros.put("idEvento",f.getIdEvento());
         filtros.put("asistio",f.getAsistio());
         filtros.put("fechaDesde",f.getFechaDesde()==null?null:f.getFechaDesde().toString());

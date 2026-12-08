@@ -49,7 +49,7 @@ class ReportesHttpTests {
         assertEquals(3,r.get("datosResumen").get("totalInscripciones").asInt());
         r=request("POST","/api/reportes/generar",raw.replace("\"parametrosFiltro\": {}","\"parametrosFiltro\": {\"fechaDesde\":\"2026-11-12\",\"fechaHasta\":\"2026-11-12\"}"),201);
         assertEquals(2,r.get("datosResumen").get("totalInscripciones").asInt());assertEquals(100,r.get("datosResumen").get("porcentajeAsistencia").asDouble());
-        r=request("POST","/api/reportes/generar","{\"idTipo\":"+t+",\"parametrosFiltro\":{},\"eventos\":[{\"id\":1,\"nombre\":\"Sin inscritos\",\"fecha\":\"2026-11-11\",\"estatus\":1}],\"inscripciones\":[],\"asistencias\":[]}",201);
+        r=request("POST","/api/reportes/generar","{\"idTipo\":"+t+",\"parametrosFiltro\":{},\"eventos\":[{\"id\":1,\"nombre\":\"Sin inscritos\",\"fecha\":\"2026-11-11\",\"estatus\":1}],\"participacionConsultada\":true,\"inscripciones\":[],\"asistencias\":[]}",201);
         assertEquals(1,r.get("datosResumen").get("totalEventos").asInt());assertEquals(0,r.get("datosResumen").get("porcentajeAsistencia").asDouble());
         var tree=json.readTree(raw);((tools.jackson.databind.node.ObjectNode)tree.get("eventos").get(0)).put("estatus",0);
         r=request("POST","/api/reportes/generar",tree.toString(),201);assertEquals(2,r.get("datosResumen").get("totalInscripciones").asInt());
