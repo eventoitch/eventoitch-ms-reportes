@@ -11,4 +11,5 @@ public class GenerarReporteRequestDto {
     @NotNull @Size(max=5000) private List<@NotNull @Valid EventoDatoDto> eventos;
     @NotNull @Size(max=50000) private List<@NotNull @Valid InscripcionDatoDto> inscripciones;
     @NotNull @Size(max=50000) private List<@NotNull @Valid AsistenciaDatoDto> asistencias;
+    private Boolean participacionConsultada;
 }
